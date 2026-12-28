@@ -163,9 +163,6 @@ namespace TemplateEngine.Docx.Processors
 		// This is the prototype for the rows that the code will generate from data.
 		private List<XElement> GetPrototype(XContainer tableContentControl, IEnumerable<string> fieldNames)
 		{
-
-	                tableContentControl.Descendants(W.tr).Reverse().Take(tableContentControl.Descendants(W.tr).Count() - 2).Remove();
-
 			var rowsWithContentControl = tableContentControl
 				.Descendants(W.tr)
 				.Where(tr =>
@@ -178,8 +175,16 @@ namespace TemplateEngine.Docx.Processors
 					        }))
 				.ToList();
 
-			return GetIntermediateAndMergedRows(rowsWithContentControl.First(), rowsWithContentControl.Last(),
-				tableContentControl);
+			var fields = new HashSet<string>();
+			var prototype = rowsWithContentControl
+				.TakeWhile(tr => tr.Descendants(W.sdt).Select(sdt => sdt.SdtTagName()).Intersect(fieldNames).All(fields.Add))
+				.ToList();
+			var filled = rowsWithContentControl.Skip(prototype.Count).ToList();
+
+			if (filled.Any())
+				GetIntermediateAndMergedRows(filled.First(), filled.Last(), tableContentControl).Remove();
+
+			return GetIntermediateAndMergedRows(prototype.First(), prototype.Last(), tableContentControl);
 		}
 
 		private List<XElement> GetIntermediateAndMergedRows(XElement firstRow, XElement lastRow, XContainer tableContentControl)
